@@ -1,0 +1,60 @@
+- movement:
+    id: 1
+    previous_location: Склад
+    new_location: Отдел IT
+    movement_date: '2026-10-20'
+    return_date: null
+    reason: Выдача сотруднику
+  equipment:
+    id: 1
+    inventory_number: INV001
+    name: Ноутбук
+    serial_number: SN001
+    manufacturer: Lenovo
+    model: ThinkPad
+    status: Выдано
+    cost: 75000.0
+    category:
+      id: 1
+      name: Компьютерная техника
+    department:
+      id: 1
+      name: IT
+  employee:
+    id: 1
+    full_name: Иванов Иван Иванович
+  registered_by:
+    id: 1
+    login: admin
+    full_name: Администратор системы
+    role: Администратор
+- movement:
+    id: 2
+    previous_location: Склад
+    new_location: Бухгалтерия
+    movement_date: '2026-10-21'
+    return_date: '2026-10-22'
+    reason: Перемещение
+  equipment:
+    id: 2
+    inventory_number: INV002
+    name: Принтер
+    serial_number: SN002
+    manufacturer: HP
+    model: LaserJet
+    status: В наличии
+    cost: 25000.0
+    category:
+      id: 2
+      name: Оргтехника
+    department:
+      id: 2
+      name: Бухгалтерия
+  employee:
+    id: 2
+    full_name: Петров Пётр Петрович
+  registered_by:
+    id: 1
+    login: admin
+    full_name: Администратор системы
+    role: Администратор

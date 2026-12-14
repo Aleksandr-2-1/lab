@@ -1,0 +1,79 @@
+<?xml version='1.0' encoding='utf-8'?>
+<records>
+    <record>
+        <movement>
+            <id>1</id>
+            <previous_location>Склад</previous_location>
+            <new_location>Отдел IT</new_location>
+            <movement_date>2026-10-20</movement_date>
+            <return_date />
+            <reason>Выдача сотруднику</reason>
+        </movement>
+        <equipment>
+            <id>1</id>
+            <inventory_number>INV001</inventory_number>
+            <name>Ноутбук</name>
+            <serial_number>SN001</serial_number>
+            <manufacturer>Lenovo</manufacturer>
+            <model>ThinkPad</model>
+            <status>Выдано</status>
+            <cost>75000.0</cost>
+            <category>
+                <id>1</id>
+                <name>Компьютерная техника</name>
+            </category>
+            <department>
+                <id>1</id>
+                <name>IT</name>
+            </department>
+        </equipment>
+        <employee>
+            <id>1</id>
+            <full_name>Иванов Иван Иванович</full_name>
+        </employee>
+        <registered_by>
+            <id>1</id>
+            <login>admin</login>
+            <full_name>Администратор системы</full_name>
+            <role>Администратор</role>
+        </registered_by>
+    </record>
+    <record>
+        <movement>
+            <id>2</id>
+            <previous_location>Склад</previous_location>
+            <new_location>Бухгалтерия</new_location>
+            <movement_date>2026-10-21</movement_date>
+            <return_date>2026-10-22</return_date>
+            <reason>Перемещение</reason>
+        </movement>
+        <equipment>
+            <id>2</id>
+            <inventory_number>INV002</inventory_number>
+            <name>Принтер</name>
+            <serial_number>SN002</serial_number>
+            <manufacturer>HP</manufacturer>
+            <model>LaserJet</model>
+            <status>В наличии</status>
+            <cost>25000.0</cost>
+            <category>
+                <id>2</id>
+                <name>Оргтехника</name>
+            </category>
+            <department>
+                <id>2</id>
+                <name>Бухгалтерия</name>
+            </department>
+        </equipment>
+        <employee>
+            <id>2</id>
+            <full_name>Петров Пётр Петрович</full_name>
+        </employee>
+        <registered_by>
+            <id>1</id>
+            <login>admin</login>
+            <full_name>Администратор системы</full_name>
+            <role>Администратор</role>
+        </registered_by>
+    </record>
+</records>

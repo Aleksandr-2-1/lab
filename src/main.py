@@ -1,180 +1,89 @@
-#Администратор	admin	Admin123
-#Сотрудник	employee1	Employee123
-#Специалист по учёту	specialist	Specialist123
-import sqlite3
-import hashlib
-import secrets
-from pathlib import Path
+from src.services.auth_service import AuthService
+from src.services.entity_services import EquipmentService
 
-DB_PATH = Path(__file__).resolve().parent.parent / "database" / "equipment.db"
-
-
-def hash_password(password):
-    salt = secrets.token_hex(16)
-    digest = hashlib.pbkdf2_hmac(
-        "sha256", password.encode(), salt.encode(), 200000
-    ).hex()
-    return f"{salt}:{digest}"
-
-
-def check_password(password, stored_hash):
-    test_passwords = {
-        "test_hash_1": "Admin123",
-        "test_hash_2": "Employee123",
-        "test_hash_3": "Specialist123",
-    }
-
-    if stored_hash in test_passwords:
-        if password == test_passwords[stored_hash]:
-            return True, hash_password(password)
-        return False, stored_hash
-
-    try:
-        salt, expected_hash = stored_hash.split(":")
-        actual_hash = hashlib.pbkdf2_hmac(
-            "sha256", password.encode(), salt.encode(), 200000
-        ).hex()
-        return secrets.compare_digest(actual_hash, expected_hash), stored_hash
-    except ValueError:
-        return False, stored_hash
-
-
-def ensure_specialist_account():
-    with sqlite3.connect(DB_PATH) as connection:
-        connection.execute(
-            "INSERT OR IGNORE INTO roles (name) VALUES (?)",
-            ("Специалист по учёту",),
-        )
-
-        role_id = connection.execute(
-            "SELECT role_id FROM roles WHERE name = ?",
-            ("Специалист по учёту",),
-        ).fetchone()[0]
-
-        connection.execute(
-            """
-            INSERT OR IGNORE INTO users
-                (login, password_hash, full_name, role_id)
-            VALUES (?, ?, ?, ?)
-            """,
-            ("specialist", "test_hash_3", "Специалист по учёту", role_id),
-        )
-
-
-def login():
+def login_or_register():
+    auth = AuthService()
     while True:
-        print("\n=== Вход в систему ===")
-        username = input("Логин: ").strip()
-        password = input("Пароль: ")
-
-        with sqlite3.connect(DB_PATH) as connection:
-            user = connection.execute(
-                """
-                SELECT users.user_id, users.password_hash,
-                       users.full_name, roles.name
-                FROM users
-                JOIN roles ON users.role_id = roles.role_id
-                WHERE users.login = ?
-                """,
-                (username,),
-            ).fetchone()
-
-            if user:
-                user_id, stored_hash, full_name, role = user
-                valid, updated_hash = check_password(password, stored_hash)
-
-                if valid:
-                    if updated_hash != stored_hash:
-                        connection.execute(
-                            "UPDATE users SET password_hash = ? WHERE user_id = ?",
-                            (updated_hash, user_id),
-                        )
-
-                    print(f"\nДобро пожаловать, {full_name}!")
-                    print(f"Ваша роль: {role}")
-                    return role
-
-        print("Неверный логин или пароль.")
-
-
-def show_equipment():
-    with sqlite3.connect(DB_PATH) as connection:
-        items = connection.execute(
-            """
-            SELECT inventory_number, name, serial_number, status
-            FROM equipment
-            ORDER BY id
-            """
-        ).fetchall()
-
-    print("\n=== Список оборудования ===")
-
-    if not items:
-        print("Оборудование не найдено.")
-        return
-
-    for number, name, serial, status in items:
-        print(f"{number} | {name} | {serial or '—'} | {status}")
-
-
-def add_equipment():
-    number = input("Инвентарный номер: ").strip()
-    name = input("Название оборудования: ").strip()
-    serial = input("Серийный номер: ").strip() or None
-
-    if not number or not name:
-        print("Инвентарный номер и название обязательны.")
-        return
-
-    try:
-        with sqlite3.connect(DB_PATH) as connection:
-            connection.execute(
-                """
-                INSERT INTO equipment
-                    (inventory_number, name, serial_number, status)
-                VALUES (?, ?, ?, 'В наличии')
-                """,
-                (number, name, serial),
-            )
-
-        print("Оборудование успешно добавлено.")
-
-    except sqlite3.IntegrityError:
-        print("Ошибка: такой инвентарный или серийный номер уже существует.")
-
-
-def main():
-    if not DB_PATH.exists():
-        print("База данных не найдена:", DB_PATH)
-        return
-
-    ensure_specialist_account()
-    role = login()
-
-    while True:
-        print("\n=== Учёт оборудования ===")
-        print("1. Просмотреть оборудование")
-
-        if role in ("Администратор", "Специалист по учёту"):
-            print("2. Добавить оборудование")
-
-        print("0. Выход")
-
+        print("\\n=== Учёт оборудования ===")
+        print("1. Войти")
+        print("2. Зарегистрироваться")
+        print("0. Завершить работу")
         choice = input("Выберите действие: ").strip()
 
+        if choice == "0":
+            return None
+        if choice == "2":
+            try:
+                print("\\n=== Регистрация сотрудника ===")
+                login = input("Новый логин: ").strip()
+                password = input("Пароль (не менее 6 символов): ")
+                full_name = input("ФИО: ").strip()
+                auth.register(login, password, full_name)
+                print("Регистрация прошла успешно. Теперь войдите в систему.")
+            except (ValueError, RuntimeError) as error:
+                print(f"Ошибка регистрации: {error}")
+            continue
         if choice == "1":
-            show_equipment()
-        elif choice == "2" and role in (
-            "Администратор",
-            "Специалист по учёту",
-        ):
-            add_equipment()
-        elif choice == "0":
-            print("Выход из системы.")
-            break
+            login = input("Логин: ").strip()
+            password = input("Пароль: ")
+            user = auth.authenticate(login, password)
+            if user:
+                print(f"Здравствуйте, {user['full_name']} ({user['role_name']})")
+                return user
+            print("Неверный логин или пароль")
         else:
-            print("Нет такого пункта меню.")
+            print("Неизвестная команда")
 
+def equipment_menu(user):
+    service = EquipmentService()
+    while True:
+        print("\\n=== Меню оборудования ===")
+        print("1. Показать оборудование")
+        can_manage = user["role_name"] in ("Администратор", "Специалист по учёту")
+        if can_manage:
+            print("2. Добавить оборудование")
+        print("0. Выйти из аккаунта")
+        choice = input("Выберите действие: ").strip()
+
+        try:
+            if choice == "1":
+                rows = service.get_all_detailed()
+                if not rows:
+                    print("Оборудование не найдено")
+                for item in rows:
+                    print(
+                        f"ID: {item['id']} | {item['inventory_number']} | {item['name']} | "
+                        f"{item['status']} | Отдел: {item.get('department_name') or '—'} | "
+                        f"Категория: {item.get('category_name') or '—'} | "
+                        f"Сотрудник: {item.get('employee_name') or '—'}"
+                    )
+            elif choice == "2" and can_manage:
+                inventory = input("Инвентарный номер: ").strip()
+                name = input("Название: ").strip()
+                manufacturer = input("Производитель (можно пусто): ").strip() or None
+                model = input("Модель (можно пусто): ").strip() or None
+                status = input("Статус [В наличии]: ").strip() or "В наличии"
+                new_id = service.create_for_user(
+                    user, inventory_number=inventory, name=name,
+                    manufacturer=manufacturer, model=model, status=status
+                )
+                print(f"Оборудование добавлено. ID: {new_id}")
+            elif choice == "0":
+                break
+            else:
+                print("Неизвестная команда")
+        except (ValueError, PermissionError) as error:
+            print(f"Ошибка: {error}")
+        except Exception as error:
+            print(f"Операция не выполнена: {error}")
+
+def main():
+    while True:
+        user = login_or_register()
+        if user is None:
+            print("Работа завершена")
+            return
+        equipment_menu(user)
 
 if __name__ == "__main__":
     main()
